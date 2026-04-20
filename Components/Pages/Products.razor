@@ -1,0 +1,208 @@
+﻿@page "/products"
+@rendermode InteractiveServer
+
+<h3>Productos</h3>
+
+<!-- MENSAJE DE ERROR -->
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">
+        @error
+    </div>
+}
+
+<div class="mb-3">
+    <label>Inventario</label>
+    <input type="number" class="form-control" @bind="inventario" />
+</div>
+
+<div class="mb-3">
+    <label>Nombre</label>
+    <input type="text" class="form-control" @bind="nombre" />
+</div>
+
+<div class="mb-3">
+    <label>Departamento</label><br />
+
+    <input type="radio" checked="@(departamento == "Frutas")"
+           @onchange="@(() => departamento = "Frutas")" /> Frutas
+
+    <input type="radio" checked="@(departamento == "Verduras")"
+           @onchange="@(() => departamento = "Verduras")" /> Verduras
+
+    <input type="radio" checked="@(departamento == "Lácteos")"
+           @onchange="@(() => departamento = "Lácteos")" /> Lácteos
+</div>
+
+@if (!editando)
+{
+    <button class="btn btn-primary" @onclick="Guardar">Guardar</button>
+}
+else
+{
+    <button class="btn btn-primary" @onclick="Actualizar">Actualizar</button>
+    <button class="btn btn-danger ms-2" @onclick="Cancelar">Cancelar</button>
+}
+
+<button class="btn btn-secondary ms-2" @onclick="MostrarExistencias">Existencias</button>
+<button class="btn btn-secondary ms-2" @onclick="MostrarListado">Listado</button>
+
+<hr />
+
+@if (vistaListado)
+{
+    <h5>Listado de productos</h5>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Inventario</th>
+                <th>Nombre</th>
+                <th>Departamento</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in productos)
+            {
+                <tr>
+                    <td>@item.Key</td>
+                    <td>@item.Value[0]</td>
+                    <td>@item.Value[1]</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger"
+                                @onclick="() => Eliminar(item.Key)">🗑</button>
+
+                        <button class="btn btn-sm btn-warning ms-2"
+                                @onclick="() => Editar(item.Key)">✏️</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <h5>Existencias</h5>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Frutas</th>
+                <th>Verduras</th>
+                <th>Lácteos</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>@frutas</td>
+                <td>@verduras</td>
+                <td>@lacteos</td>
+            </tr>
+        </tbody>
+    </table>
+}
+
+@code {
+    Dictionary<int, string[]> productos = new();
+
+    int inventario;
+    string nombre = "";
+    string departamento = "Frutas";
+
+    string error = "";
+
+    bool editando = false;
+    int inventarioEditando;
+
+    bool vistaListado = true;
+
+    int frutas = 0, verduras = 0, lacteos = 0;
+
+    void Guardar()
+    {
+        if (productos.ContainsKey(inventario))
+        {
+            error = "El número de inventario se encuentra registrado. Debe ser único.";
+            return;
+        }
+        if (inventario < 0)
+        {
+            error = "El numero no puede ser negativo";
+            return;
+        }
+        if(nombre.Length == 0)
+        {
+            error = "El nombre no puede estar vacio";
+            return;
+        }
+        if(nombre.Length > 200)
+        {
+            error = "El nombre no puede ser mayor a 200 caracteres";
+            return;
+        }
+        productos.Add(inventario, new string[] { nombre, departamento });
+
+        Limpiar();
+        error = "";
+    }
+
+    void Eliminar(int inv)
+    {
+        productos.Remove(inv);
+    }
+
+    void Editar(int inv)
+    {
+        inventario = inv;
+        nombre = productos[inv][0];
+        departamento = productos[inv][1];
+
+        inventarioEditando = inv;
+        editando = true;
+    }
+
+    void Actualizar()
+    {
+        if (inventario != inventarioEditando && productos.ContainsKey(inventario))
+        {
+            error = "El número de inventario se encuentra registrado. Debe ser único.";
+            return;
+        }
+
+        productos.Remove(inventarioEditando);
+
+        productos[inventario] = new string[] { nombre, departamento };
+
+        editando = false;
+        Limpiar();
+        error = "";
+    }
+
+    void Cancelar()
+    {
+        editando = false;
+        Limpiar();
+    }
+
+    void MostrarExistencias()
+    {
+        frutas = productos.Values.Count(p => p[1] == "Frutas");
+        verduras = productos.Values.Count(p => p[1] == "Verduras");
+        lacteos = productos.Values.Count(p => p[1] == "Lácteos");
+
+        vistaListado = false;
+    }
+
+    void MostrarListado()
+    {
+        vistaListado = true;
+    }
+
+    void Limpiar()
+    {
+        inventario = 0;
+        nombre = "";
+        departamento = "Frutas";
+    }
+}
